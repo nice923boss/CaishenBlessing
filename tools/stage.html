@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>stage</title><link rel="icon" href="data:,">
+<style>html,body,canvas{margin:0;width:100%;height:100%;display:block;background:#000}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+<script type="module">
+import { createStage } from '/js/stage.js';
+import { createGuide } from '/js/world/guide.js';
+const s = window.stage = await createStage(document.getElementById('c'), { scale: 1 });
+s.engine.renderer.shadowMap.needsUpdate = true;
+window.look = (eye, at, fov = 66, time = 3, exposure = 1.15) => {
+  s.camera.position.set(...eye); s.camera.lookAt(...at); s.setFov(fov); s.camera.updateMatrixWorld();
+  s.temple.update(time, s.camera); s.engine.grade.uExposure.value = exposure; s.render(time);
+  const info = s.engine.renderer.info.render; return [info.triangles, info.calls];
+};
+/** Mean milliseconds per frame, waiting for the GPU each time. */
+window.cost = (eye, at, n = 30) => {
+  look(eye, at); const gl = s.engine.renderer.getContext(), px = new Uint8Array(4);
+  const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  sync(); const t = performance.now(); for (let i = 0; i < n; i += 1) { look(eye, at, 66, 3 + i / 60); sync(); } return +((performance.now() - t) / n).toFixed(1);
+};
+const guide = createGuide('加入 LINE 好友，開啟祈福動畫'); s.scene.add(guide.group);
+/** Lets the guide settle as if the visitor had been walking at [x, z]. */
+window.walkAt = (x, z, time = 3) => { for (let i = 0; i < 240; i += 1) guide.update(1 / 60, { x, z }, 3, true); };
+window.hide = (o) => { o.traverse((m) => m.layers.disableAll()); };
+window.ready = true;
+</script>

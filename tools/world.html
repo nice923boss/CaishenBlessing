@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>world</title><link rel="icon" href="data:,">
+<style>html,body,canvas{margin:0;width:100%;height:100%;display:block;background:#000}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { createEngine } from '/js/core/engine.js';
+import { createAmbience } from '/js/core/ambience.js';
+import { loadMeshes } from '/js/core/load.js';
+import { surface } from '/js/core/surface.js';
+import { createDeity } from '/js/models/deity.js';
+import { DEITY } from '/js/world/layout.js';
+const engine = createEngine(document.getElementById('c'), { scale: 1 });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0.006, 0.012, 0.028);
+scene.environment = createAmbience(engine.renderer).hall;
+const [world, meshes] = await Promise.all([loadMeshes('/world'), loadMeshes('/models')]);
+const material = surface({ baked: true, envMapIntensity: 0.35, relief: 0.45 });
+const groups = Object.fromEntries(Object.entries(world).map(([name, g]) => { const m = new THREE.Mesh(g, material); m.name = name; scene.add(m); return [name, m]; }));
+const deity = createDeity(meshes); deity.add(new THREE.Mesh(meshes.throne, surface()));
+deity.position.set(0, DEITY.y, DEITY.z); deity.scale.setScalar(DEITY.scale); scene.add(deity);
+const key = new THREE.SpotLight(0xffd9a8, 160, 30, 0.6, 0.6); key.position.set(-2.4, 7, 1.5); key.target.position.set(0, 3.4, -6); scene.add(key, key.target);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 300);
+window.look = (eye, at, fov = 60, only = null, exposure = 1) => {
+  for (const [n, m] of Object.entries(groups)) m.visible = !only || only.includes(n);
+  engine.grade.uExposure.value = exposure;
+  camera.fov = fov; camera.position.set(...eye); camera.lookAt(...at); camera.updateProjectionMatrix();
+  engine.render(scene, camera, 0);
+  return [engine.renderer.info.render.triangles, engine.renderer.info.render.calls];
+};
+window.ready = true;
+</script>

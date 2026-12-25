@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>show</title><link rel="icon" href="data:,">
+<style>html,body,canvas{margin:0;width:100%;height:100%;display:block;background:#000}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+<script type="module">
+import { createStage } from '/js/stage.js';
+import { createShow } from '/js/show/show.js';
+const query = new URLSearchParams(location.search);
+const s = window.stage = await createStage(document.getElementById('c'), { scale: Number(query.get('scale') ?? 1), lite: query.has('lite') });
+s.camera.position.set(0, 2.25, 0.05); s.camera.lookAt(0, 3.2, -5); s.setFov(66); s.camera.updateMatrixWorld();
+const show = window.show = createShow(s);
+show.begin(query.get('words') ?? '招財進寶');
+/** Draws the show at time t (twice when the shadow has just been asked for). */
+window.at = (t) => { show.at(t); s.render(t); const i = s.engine.renderer.info.render; return [i.triangles, i.calls]; };
+window.cost = (t, n = 24) => { at(t); const gl = s.engine.renderer.getContext(), px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  sync(); const from = performance.now(); for (let i = 0; i < n; i += 1) { at(t + i / 60); sync(); } return +((performance.now() - from) / n).toFixed(1); };
+window.ready = true;
+</script>
