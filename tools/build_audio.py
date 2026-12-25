@@ -34,8 +34,9 @@ class Mix:
     def __init__(self, seconds):
         self.data = np.zeros((int(seconds * RATE), 2))
 
-    def put(self, name, at, db, peak=0.0, start=0.0, length=None, fade=(0.003, 0.05), pan=0.0, rate=1.0):
-        """Lays a clip so that its moment `peak` (seconds in the source) falls on `at`."""
+    def put(self, name, at, db, peak=None, start=0.0, length=None, fade=(0.003, 0.05), pan=0.0, rate=1.0):
+        """Lays a clip so that its moment `peak` (seconds in the source) falls on `at`; without it, its beginning does."""
+        peak = start if peak is None else peak
         clip = CLIPS[name][int(start * RATE):None if length is None else int((start + length) * RATE)]
         if rate != 1.0:
             x = np.arange(0, len(clip) - 1, rate)

@@ -42,7 +42,7 @@ function createWords() {
   const uniforms = { uHot: { value: 0 }, uTime: { value: 0 } }, group = new THREE.Group();
   const material = surface({
     uniforms, key: 'words', envMapIntensity: 1.15, detail: 1.4, relief: 0.5,
-    fragment: { head: 'uniform float uHot, uTime;', paint: 'glowAdd = vColor.rgb * (uHot + 0.75 * exp(-pow((vObj.x + vObj.y * 0.5 - mod(uTime * 1.5, 3.4) + 1.2) * 7.0, 2.0)));' },
+    fragment: { head: 'uniform float uHot, uTime;', paint: 'glowAdd = vColor.rgb * (uHot + 0.75 * exp(-pow(abs(vObj.x + vObj.y * 0.5 - mod(uTime * 1.5, 3.4) + 1.2) * 7.0, 2.0)));' },
   });
   let list = [];
   const set = (text) => {

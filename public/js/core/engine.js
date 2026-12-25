@@ -22,7 +22,7 @@ const GRADE = {
       vec2 away = (uv - uCentre) * vec2(uAspect, 1.0);
       float ring = length(away);
       if (uWarp > 0.0) { // expanding shock ring
-        float w = exp(-pow((ring - uWarp * 1.7) * 9.0, 2.0)) * (1.0 - uWarp);
+        float w = exp(-pow(abs(ring - uWarp * 1.7) * 9.0, 2.0)) * (1.0 - uWarp);
         uv -= normalize(away + 1e-5) * w * 0.045;
       }
       vec2 off = (uv - 0.5) * 0.0022 * (1.0 + 4.0 * uWarp * (1.0 - uWarp));
@@ -42,7 +42,8 @@ const GRADE = {
       vec2 q = vUv - 0.5;
       c *= 1.0 - dot(q, q) * 0.72;
       c = mix(c, uFlashColor, uFlash);
-      c *= uFade;
+      float red = 1.0 - smoothstep(0.04, 0.16, c.g / max(c.r, 1e-4)); // golds have more green than this and stay as they are
+      c = max(c, vec3(max(l, 0.0) * 0.055 * red)) * uFade; // the saturation above can push a channel below zero; a trace of grey keeps deep reds natural
       c = pow(c, vec3(1.0 / 2.2));
       c += (hash(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5) * 0.022;
       gl_FragColor = vec4(c, 1.0);
