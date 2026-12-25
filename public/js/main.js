@@ -116,6 +116,9 @@ async function open() {
   canvas.addEventListener('click', () => { if (document.pointerLockElement === canvas) offer(); });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('pointerdown', () => audio.resume(), true);
+  // thumb on the stick plus a finger on the view looks like a pinch: the page itself must never zoom
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else { last = performance.now(); audio.resume(); if (mode !== 'cover') keepAwake(); returned(); } });
   addEventListener('focus', returned); addEventListener('pageshow', returned);
   canvas.addEventListener('webglcontextlost', () => location.reload()); // phones drop it in the background; the page picks up from storage

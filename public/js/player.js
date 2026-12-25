@@ -25,7 +25,7 @@ export function createPlayer(camera, surfaceEl, { onLook = () => {} } = {}) {
     e.preventDefault(); keys.add(e.code); state.guide = null;
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
-  addEventListener('blur', () => keys.clear());
+  addEventListener('blur', () => { keys.clear(); letGo(); });
 
   // ---------- mouse and touch ----------
   const turn = (dx, dy, k) => { state.yaw -= dx * k; if (!state.gyro) state.pitch = clamp(state.pitch - dy * k, -1.25, 1.35); onLook(); };
@@ -38,7 +38,8 @@ export function createPlayer(camera, surfaceEl, { onLook = () => {} } = {}) {
       surfaceEl.requestPointerLock?.()?.catch?.(() => {}); // without the lock, dragging still looks around
       return;
     }
-    if (!stick && e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.45) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; state.guide = null; state.onStick?.(stick.x, stick.y, 0, 0); }
+    if (e.isPrimary) letGo(); // the first finger down: whatever is still held is a leftover
+    if (e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.45) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; state.stick = { x: 0, y: 0 }; state.guide = null; state.onStick?.(stick.x, stick.y, 0, 0); }
     else if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     surfaceEl.setPointerCapture(e.pointerId);
   });
@@ -53,6 +54,10 @@ export function createPlayer(camera, surfaceEl, { onLook = () => {} } = {}) {
   });
   const lift = (e) => { if (drag?.id === e.pointerId) drag = null; if (stick?.id === e.pointerId) { stick = null; state.stick = { x: 0, y: 0 }; state.onStick?.(null); } };
   addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+  // a phone may swallow a pointerup: once no finger is left on the glass, or the page is left, nothing may stay held
+  function letGo() { drag = null; peek.from = null; if (stick) { stick = null; state.stick = { x: 0, y: 0 }; state.onStick?.(null); } }
+  for (const end of ['touchend', 'touchcancel']) addEventListener(end, (e) => { if (!e.touches.length) letGo(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
 
   // ---------- phone orientation: the view turns with the phone, as in a VR video ----------
   const device = { q: new THREE.Quaternion(), seen: false, offset: 0 }, euler = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
