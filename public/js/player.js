@@ -28,6 +28,7 @@ export function createPlayer(camera, surfaceEl, { onLook = () => {} } = {}) {
   addEventListener('blur', () => { keys.clear(); letGo(); });
 
   // ---------- mouse and touch ----------
+  // the mouse steers the gaze; under a finger the scene follows sideways
   const turn = (dx, dy, k) => { state.yaw -= dx * k; if (!state.gyro) state.pitch = clamp(state.pitch - dy * k, -1.25, 1.35); onLook(); };
   let drag = null, stick = null;
   surfaceEl.addEventListener('pointerdown', (e) => {
@@ -46,7 +47,7 @@ export function createPlayer(camera, surfaceEl, { onLook = () => {} } = {}) {
   addEventListener('pointermove', (e) => {
     if (!state.enabled) return;
     if (document.pointerLockElement === surfaceEl) { if (Math.abs(e.movementX) < 400) turn(e.movementX, e.movementY, 0.0021); return; }
-    if (drag?.id === e.pointerId) { turn(e.clientX - drag.x, e.clientY - drag.y, e.pointerType === 'mouse' ? 0.0032 : 0.0052); drag = { ...drag, x: e.clientX, y: e.clientY }; }
+    if (drag?.id === e.pointerId) { const mouse = e.pointerType === 'mouse', dx = e.clientX - drag.x; turn(mouse ? dx : -dx, e.clientY - drag.y, mouse ? 0.0032 : 0.0052); drag = { ...drag, x: e.clientX, y: e.clientY }; }
     if (stick?.id === e.pointerId) {
       const r = 56, dx = e.clientX - stick.x, dy = e.clientY - stick.y, k = Math.min(1, r / (Math.hypot(dx, dy) || 1));
       state.stick = { x: (dx * k) / r, y: (dy * k) / r }; state.onStick?.(stick.x, stick.y, dx * k, dy * k);
@@ -86,8 +87,8 @@ export function createPlayer(camera, surfaceEl, { onLook = () => {} } = {}) {
   const peek = { on: false, yaw: 0, pitch: 0, from: null, held: null }, REACH = 0.4;
   addEventListener('pointermove', (e) => {
     if (!peek.on) return;
-    const k = e.pointerType === 'mouse' ? 0.0008 : 0.0032;
-    if (peek.from) { peek.yaw = clamp(peek.yaw - (e.clientX - peek.from[0]) * k, -REACH, REACH); peek.pitch = clamp(peek.pitch - (e.clientY - peek.from[1]) * k, -REACH * 0.6, REACH * 0.6); }
+    const mouse = e.pointerType === 'mouse', k = mouse ? 0.0008 : 0.0032;
+    if (peek.from) { peek.yaw = clamp(peek.yaw - (e.clientX - peek.from[0]) * (mouse ? k : -k), -REACH, REACH); peek.pitch = clamp(peek.pitch - (e.clientY - peek.from[1]) * k, -REACH * 0.6, REACH * 0.6); }
     peek.from = [e.clientX, e.clientY];
   });
   addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') peek.from = null; });

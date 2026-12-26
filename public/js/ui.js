@@ -35,6 +35,8 @@ export function createUi(touch) {
   addEventListener('pointerdown', stir); addEventListener('keydown', stir);
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && Math.hypot(e.movementX, e.movementY) > 5) stir(); });
 
+  // LINE's own in-app browser has no tabs and would replace this page; the parameter sends the link to the phone's browser
+  if (/\bLine\//i.test(navigator.userAgent)) for (const a of el.join.querySelectorAll('a')) a.href = 'https://lin.ee/6hhIzxw?openExternalBrowser=1';
   function openJoin() { el.join.classList.remove('waiting'); el.join.showModal(); }
   function openCard({ phrase, poem }) { setState('card'); el.phrase.textContent = phrase; el.poem.textContent = poem.join('\n'); el.card.showModal(); }
   return { el, setState, progress, status, ready, fault, hint, near, stick, openJoin, openCard };
